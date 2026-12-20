@@ -252,4 +252,22 @@ describe('AuthService', () => {
       expect(() => service.validateToken('bad-token')).toThrow(UnauthorizedException);
     });
   });
+
+  describe('failure counter (#1172)', () => {
+    it('starts at 0 and increments on caught verifySignature and validateToken failures', async () => {
+      expect(service.getFailureCount()).toBe(0);
+
+      mockNonceStore.consume.mockResolvedValue('Sign this message to authenticate with TrustFlow: abc');
+      await expect(service.verifySignature('INVALID_ADDRESS', TEST_SIGNATURE)).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(service.getFailureCount()).toBe(1);
+
+      mockJwtService.verify.mockImplementation(() => {
+        throw new Error('jwt expired');
+      });
+      expect(() => service.validateToken('expired-token')).toThrow(UnauthorizedException);
+      expect(service.getFailureCount()).toBe(2);
+    });
+  });
 });

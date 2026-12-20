@@ -13,6 +13,11 @@ const CHALLENGE_PREFIX = 'Sign this message to authenticate with TrustFlow: ';
 @Injectable()
 export class AuthService {
   private readonly logger = new SanitizedLogger(AuthService.name);
+  private failureCount = 0;
+
+  getFailureCount(): number {
+    return this.failureCount;
+  }
 
   constructor(
     private jwtService: JwtService,
@@ -84,6 +89,7 @@ export class AuthService {
       return isValid;
     } catch (error) {
       if (error instanceof UnauthorizedException) throw error;
+      this.failureCount += 1;
       this.logger.warn(
         `Signature verification failed for ${this.maskAddress(address)}: ${error instanceof Error ? error.message : 'unknown'}`,
       );
@@ -149,6 +155,7 @@ export class AuthService {
     try {
       return this.jwtService.verify(token, { algorithms: [JWT_ALGORITHM] });
     } catch (error) {
+      this.failureCount += 1;
       throw new UnauthorizedException('Invalid token');
     }
   }
